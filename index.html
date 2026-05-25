@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="日记">
+  <meta name="theme-color" content="#f5f0eb">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>我的日记</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 锁屏 -->
+  <div id="view-lock" class="view active">
+    <div class="lock-cover">
+      <div class="cover-deco">📖</div>
+      <h1 class="cover-title">我的日记</h1>
+      <p class="cover-subtitle" id="lock-subtitle">请输入密码解锁</p>
+      <input type="password" id="pin-input" class="pin-input" maxlength="20" placeholder="输入密码" autocomplete="off">
+      <input type="password" id="pin-confirm" class="pin-input" maxlength="20" placeholder="确认密码" autocomplete="off" style="display:none">
+      <button id="btn-unlock" class="btn-unlock">翻开日记</button>
+      <p class="lock-hint" id="lock-hint"></p>
+    </div>
+  </div>
+
+  <!-- 笔记本主体 -->
+  <div id="notebook" class="notebook" style="display:none">
+    <!-- 顶部工具栏 -->
+    <div class="nb-toolbar">
+      <button id="btn-toc" class="tb-btn" title="目录">☰</button>
+      <span class="tb-page-info" id="page-info">第 1 页</span>
+      <div class="tb-right">
+        <button id="btn-search" class="tb-btn" title="搜索">🔍</button>
+        <button id="btn-new" class="tb-btn" title="写日记">✏️</button>
+        <button id="btn-settings" class="tb-btn" title="设置">⚙️</button>
+      </div>
+    </div>
+
+    <!-- 搜索栏 -->
+    <div id="search-bar" class="search-bar" style="display:none">
+      <input type="text" id="search-input" placeholder="搜索标题或内容...">
+      <button id="btn-search-close" class="btn-search-close">✕</button>
+    </div>
+
+    <!-- 书本容器 -->
+    <div class="book-container">
+      <div class="book" id="book">
+        <!-- 页面由 JS 动态生成 -->
+      </div>
+      <button id="btn-prev" class="nav-btn nav-prev">‹</button>
+      <button id="btn-next" class="nav-btn nav-next">›</button>
+    </div>
+  </div>
+
+  <!-- 编辑器浮层 -->
+  <div id="editor-overlay" class="editor-overlay" style="display:none">
+    <div class="editor-panel">
+      <div class="editor-header">
+        <button id="btn-editor-cancel" class="btn-text">取消</button>
+        <span class="editor-date" id="editor-date"></span>
+        <button id="btn-editor-save" class="btn-text btn-save">保存</button>
+      </div>
+      <div class="editor-title-row">
+        <input type="text" id="editor-title" class="editor-title" placeholder="日记标题（可留空自动生成）">
+      </div>
+      <div class="editor-meta">
+        <div class="meta-group">
+          <span class="meta-label">心情</span>
+          <div class="mood-picker" id="mood-picker">
+            <span class="mood-opt" data-mood="happy">😊</span>
+            <span class="mood-opt" data-mood="good">🙂</span>
+            <span class="mood-opt" data-mood="neutral">😐</span>
+            <span class="mood-opt" data-mood="sad">😢</span>
+            <span class="mood-opt" data-mood="angry">😤</span>
+            <span class="mood-opt" data-mood="love">🥰</span>
+          </div>
+        </div>
+        <div class="meta-group">
+          <span class="meta-label">天气</span>
+          <div class="weather-picker" id="weather-picker">
+            <span class="weather-opt" data-weather="sunny">☀️</span>
+            <span class="weather-opt" data-weather="cloudy">⛅</span>
+            <span class="weather-opt" data-weather="rainy">🌧️</span>
+            <span class="weather-opt" data-weather="snowy">❄️</span>
+            <span class="weather-opt" data-weather="windy">💨</span>
+            <span class="weather-opt" data-weather="night">🌙</span>
+          </div>
+        </div>
+      </div>
+      <div class="editor-content-area">
+        <textarea id="editor-textarea" class="editor-textarea" placeholder="写下今天的日记..."></textarea>
+        <div id="editor-images" class="editor-images"></div>
+      </div>
+      <div class="editor-footer">
+        <button id="btn-insert-photo" class="btn-insert-photo">📷 插入图片</button>
+        <input type="file" id="photo-input" accept="image/*" multiple style="display:none">
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置浮层 -->
+  <div id="settings-overlay" class="settings-overlay" style="display:none">
+    <div class="settings-panel">
+      <div class="settings-header">
+        <button id="btn-settings-close" class="btn-text">关闭</button>
+        <span>设置</span>
+        <div></div>
+      </div>
+      <div class="settings-body">
+        <button class="settings-item" id="btn-change-pw">修改密码 <span>›</span></button>
+        <button class="settings-item" id="btn-export">导出备份 <span>›</span></button>
+        <button class="settings-item" id="btn-import">导入备份 <span>›</span></button>
+        <button class="settings-item danger" id="btn-clear-all">清除所有数据 <span>›</span></button>
+      </div>
+      <p class="settings-note">所有数据仅保存在本设备</p>
+      <input type="file" id="import-input" accept=".json" style="display:none">
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/crypto.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
