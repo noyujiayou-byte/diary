@@ -1,5 +1,23 @@
 const UI = {
-  renderTOC(entries, currentPage) {
+  // 兼容旧数据：将旧格式转为新格式
+  normalizeEntry(entry) {
+    if (entry.blocks) return entry; // 已经是新格式
+    const blocks = [];
+    if (entry.content) {
+      blocks.push({ type: 'text', content: entry.content });
+    }
+    if (entry.images && entry.images.length > 0) {
+      entry.images.forEach(img => {
+        blocks.push({ type: 'image', data: img });
+      });
+    }
+    if (blocks.length === 0) {
+      blocks.push({ type: 'text', content: '' });
+    }
+    return { ...entry, blocks };
+  },
+
+  renderTOC(entries) {
     if (entries.length === 0) {
       return `
         <div class="toc-page page" data-page="toc">
@@ -15,8 +33,8 @@ const UI = {
       <div class="toc-header"><h2>目 录</h2></div>
       <ul class="toc-list">`;
     entries.forEach((entry, i) => {
-      const pageNum = i + 2; // 第1页是目录
-      const mood = entry.mood ? Utils.moodEmoji[entry.mood] : '';
+      const pageNum = i + 2;
+      const mood = entry.mood || '';
       const dateStr = Utils.formatDateShort(entry.date);
       const title = Utils.truncate(entry.title || '无标题', 20);
       html += `
@@ -34,22 +52,29 @@ const UI = {
   },
 
   renderDiaryPage(entry, pageNum) {
-    const title = entry.title || '无标题';
-    const dateStr = Utils.formatDate(entry.date) + ' ' + Utils.getWeekday(entry.date);
-    const mood = entry.mood ? Utils.moodEmoji[entry.mood] : '';
-    const weather = entry.weather ? Utils.weatherEmoji[entry.weather] : '';
+    const normalized = this.normalizeEntry(entry);
+    const title = normalized.title || '无标题';
+    const dateStr = Utils.formatDate(normalized.date) + ' ' + Utils.getWeekday(normalized.date);
+    const mood = normalized.mood || '';
+    const weather = normalized.weather ? (Utils.weatherEmoji[normalized.weather] || normalized.weather) : '';
 
-    // 将图片 base64 嵌入到正文中
-    let bodyHtml = this._esc(entry.content || '');
-    if (entry.images && entry.images.length > 0) {
-      entry.images.forEach((img, i) => {
-        // 在正文末尾追加图片
-        bodyHtml += `\n<img src="${img}" alt="照片${i + 1}">`;
-      });
-    }
+    let bodyHtml = '';
+    (normalized.blocks || []).forEach(block => {
+      if (block.type === 'text' && block.content) {
+        bodyHtml += `<div class="diary-block-text">${this._esc(block.content)}</div>`;
+      } else if (block.type === 'image' && block.data) {
+        bodyHtml += `<div class="diary-block-image" onclick="App.openImageViewer(this)"><img src="${block.data}" alt="照片"></div>`;
+      } else if (block.type === 'audio' && block.data) {
+        const dur = block.duration ? Utils.formatDuration(block.duration) : '';
+        bodyHtml += `<div class="diary-block-audio">
+          <button class="audio-play-btn" onclick="App.playAudio(this)" data-src="${block.data}">▶</button>
+          <span class="audio-duration">${dur}</span>
+        </div>`;
+      }
+    });
 
     return `
-      <div class="diary-page page" data-page="${pageNum}" data-id="${entry.id}">
+      <div class="diary-page page" data-page="${pageNum}" data-id="${normalized.id}">
         <h3 class="diary-title">${this._esc(title)}</h3>
         <div class="diary-meta-row">
           <span>${dateStr}</span>
@@ -84,9 +109,9 @@ const UI = {
     }
     let html = '<ul class="toc-list">';
     entries.forEach((entry, i) => {
+      const normalized = this.normalizeEntry(entry);
       const pageNum = i + 2;
-      const title = entry.title || '无标题';
-      const preview = Utils.truncate(entry.content || '', 30);
+      const title = normalized.title || '无标题';
       html += `
         <li class="toc-item" data-index="${i}">
           <span class="toc-item-title">${this.highlightText(title, keyword)}</span>

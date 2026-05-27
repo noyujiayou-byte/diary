@@ -45,6 +45,12 @@ const Utils = {
     snowy: '❄️', windy: '💨', night: '🌙'
   },
 
+  formatDuration(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  },
+
   truncate(str, len = 50) {
     return str.length > len ? str.slice(0, len) + '...' : str;
   },
